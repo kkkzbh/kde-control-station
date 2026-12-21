@@ -155,6 +155,8 @@ RowLayout {
 
         visible: handler.hotspotSupported
         checkable: true
+        // Plasma 6.8: the handler exposes the hotspot state as a property.
+        checked: handler.hotspotActive
 
         text: i18n("Hotspot")
         icon.name: "network-wireless-hotspot"
@@ -163,35 +165,15 @@ RowLayout {
         KeyNavigation.right: searchTextField
 
         onClicked: {
-            if (PlasmaNM.Configuration.hotspotConnectionPath) {
-                checked = false
+            if (handler.hotspotActive) {
                 handler.stopHotspot()
             } else {
-                checked = true
                 handler.createHotspot()
             }
         }
 
         PlasmaComponents3.ToolTip {
-            id: tooltip
-        }
-
-        Connections {
-            target: handler
-            function onHotspotCreated() {
-                hotspotButton.checked = true
-                tooltip.text = i18n("Disable Hotspot")
-            }
-
-            function onHotspotDisabled() {
-                hotspotButton.checked = false
-                tooltip.text = i18n("Create Hotspot")
-            }
-        }
-
-        Component.onCompleted: {
-            checked = PlasmaNM.Configuration.hotspotConnectionPath
-            tooltip.text = PlasmaNM.Configuration.hotspotConnectionPath ? i18n("Disable Hotspot") : i18n("Create Hotspot")
+            text: handler.hotspotActive ? i18n("Disable Hotspot") : i18n("Create Hotspot")
         }
     }
 

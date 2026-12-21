@@ -41,26 +41,9 @@ PageTemplate {
         readonly property bool isSomehowFullyCharged: batteryControl.pluggedIn && batteryControl.state === BatteryControlModel.FullyCharged
     }
 
-    property var possibleInhibitionControls: [
-        `
-            import org.kde.plasma.private.batterymonitor
-            PowerManagementControl {
-                id: inhibitionControl
-            }
-        `,
-        `
-            import org.kde.plasma.private.batterymonitor
-            InhibitionControl {
-                id: inhibitionControl
-            }
-        `
-    ]
-
-    property var inhibitionControl: Qt.createQmlObject(
-        root.plasmaVersion < 3 ? possibleInhibitionControls[0] : possibleInhibitionControls[1], 
-        batterymonitor, 
-        "inhibitionControl"
-    )
+    InhibitionControl {
+        id: inhibitionControl
+    }
 
     readonly property bool kcmAuthorized: KAuthorized.authorizeControlModule("powerdevilprofilesconfig")
     readonly property bool kcmEnergyInformationAuthorized: KAuthorized.authorizeControlModule("kcm_energyinfo")

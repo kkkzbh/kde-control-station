@@ -116,23 +116,10 @@ PlasmoidItem {
         || Plasmoid.location === PlasmaCore.Types.BottomEdge
         || Plasmoid.location === PlasmaCore.Types.LeftEdge)
 
-    property int plasmaVersion
-
-    Plasma5Support.DataSource {
-        id: executable
-        engine: "executable"
-        connectedSources: ["plasmashell -v"]
-        onNewData: {
-            if(data["exit code"] == 0){
-                plasmaVersion = data.stdout.split(" ")[1].split(".")[1];
-            }
-            disconnectSource(connectedSources)
-        }
-    }
     
     switchHeight: fullRepWidth
     switchWidth: fullRepWidth
-    preferredRepresentation: inPanel ? Plasmoid.compactRepresentation : Plasmoid.fullRepresentation
+    preferredRepresentation: inPanel ? compactRepresentation : fullRepresentation
     fullRepresentation: FullRepresentation { }
     compactRepresentation: CompactRepresentation {}
 
