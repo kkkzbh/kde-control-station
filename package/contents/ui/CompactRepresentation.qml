@@ -1,31 +1,39 @@
-import QtQml 2.15
-import QtQuick 2.15
-import QtQuick.Layouts 1.15
-//import QtGraphicalEffects 1.0
+import QtQuick
+import QtQuick.Layouts
 
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
-Item {
+
+// The panel button. Sized and drawn like a system tray icon: a monochrome glyph at the
+// tray's icon size, centred in a square cell as tall as the panel, in the text color.
+MouseArea {
     id: compactRep
-    
-    readonly property bool useCustomButtonImage: (Plasmoid.configuration.useCustomButtonImage && Plasmoid.configuration.customButtonImage.length != 0)
-    
-    RowLayout {
-        anchors.fill: parent
-        
-        Kirigami.Icon {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            source: useCustomButtonImage ? Plasmoid.configuration.customButtonImage : Plasmoid.configuration.icon
-            smooth: true
-            
-            MouseArea {
-                anchors.fill: parent
-                onClicked: {
-                    root.expanded = !root.expanded
-                }
-            }
-        }
+
+    readonly property bool useCustomButtonImage: Plasmoid.configuration.useCustomButtonImage
+        && Plasmoid.configuration.customButtonImage.length != 0
+    readonly property bool useBundledIcon: !useCustomButtonImage && Plasmoid.configuration.icon.length == 0
+    readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
+
+    Layout.minimumWidth: vertical ? 0 : height
+    Layout.maximumWidth: vertical ? Infinity : height
+    Layout.minimumHeight: vertical ? width : 0
+    Layout.maximumHeight: vertical ? width : Infinity
+
+    hoverEnabled: true
+    onClicked: root.expanded = !root.expanded
+
+    Kirigami.Icon {
+        anchors.centerIn: parent
+        // The system tray's own icon size, so the button matches its neighbours.
+        width: Kirigami.Units.iconSizes.smallMedium
+        height: width
+        source: compactRep.useCustomButtonImage ? Plasmoid.configuration.customButtonImage
+              : compactRep.useBundledIcon ? Qt.resolvedUrl("../icons/toggles.svg")
+              : Plasmoid.configuration.icon
+        // The bundled glyph is a single-colour mask; tint it like the tray's symbolic icons.
+        isMask: compactRep.useBundledIcon
+        color: Kirigami.Theme.textColor
+        active: compactRep.containsMouse || root.expanded
     }
 }
