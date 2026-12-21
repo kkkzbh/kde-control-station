@@ -1,11 +1,14 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
+import QtQuick.Layouts
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import "js/colorType.js" as ColorType
 import org.kde.kirigami as Kirigami
 import org.kde.kitemmodels as KItemModels
 import org.kde.plasma.plasma5support as Plasma5Support
+import org.kde.plasma.controlstation
+import "glass" as Glass
 
 PlasmoidItem {
     id: root
@@ -29,6 +32,7 @@ PlasmoidItem {
             case 0: return 420 * scale;
             case 3: return 330 * scale;
             case 4: return 330 * scale; //custom/
+            case 5: return Glass.Metrics.gridWidth;
             default: return 380 * scale
         }
     }
@@ -108,7 +112,8 @@ PlasmoidItem {
         "ControlCenter": 1,
         "Flat": 2,
         "Tahoe": 3,
-        "Custom": 4
+        "Custom": 4,
+        "Glass": 5
     }
 
     readonly property bool inPanel: (Plasmoid.location === PlasmaCore.Types.TopEdge
@@ -122,6 +127,86 @@ PlasmoidItem {
     preferredRepresentation: inPanel ? compactRepresentation : fullRepresentation
     fullRepresentation: FullRepresentation { }
     compactRepresentation: CompactRepresentation {}
+
+    /*
+     * The Glass layout (macOS 27) has no panel behind its modules, which Plasma's
+     * applet popup cannot do: that popup always draws a background. In the panel it
+     * opens in its own backgroundless window instead, and asks the compositor to
+     * blur only behind the modules. Every way of expanding the applet (click,
+     * global shortcut) is routed to that window.
+     */
+    readonly property bool useGlassPopup: inPanel && Plasmoid.configuration.layout == layouts.Glass
+    property Item glassAnchor: null   // the panel button, set by CompactRepresentation
+
+    function toggleGlass() {
+        if (glassPopup.visible) {
+            closeGlass();
+        } else if (Date.now() - glassPopup.hiddenAt > 250) {
+            // A click on the panel button first deactivates (and so hides) the
+            // popup; that same click must not open it again.
+            glassPopup.visible = true;
+            glassPopup.requestActivate();
+        }
+    }
+    function closeGlass() {
+        glassPopup.visible = false;
+    }
+
+    onExpandedChanged: {
+        if (root.expanded && useGlassPopup) {
+            root.expanded = false;
+            toggleGlass();
+        }
+    }
+
+    PlasmaCore.Dialog {
+        id: glassPopup
+        visible: false
+        visualParent: root.glassAnchor
+        location: Plasmoid.location
+        type: PlasmaCore.Dialog.AppletPopup
+        backgroundHints: PlasmaCore.Dialog.NoBackground
+        hideOnWindowDeactivate: true
+        flags: Qt.WindowStaysOnTopHint
+        title: Plasmoid.title
+        property double hiddenAt: 0
+        onVisibleChanged: if (!visible) hiddenAt = Date.now()
+
+        mainItem: Item {
+            readonly property int margin: Glass.Metrics.popupMargin
+            width: glassContent.Layout.preferredWidth + 2 * margin
+            height: glassContent.Layout.preferredHeight + 2 * margin
+
+            // Behind detail pages (network list, devices, …).
+            Glass.GlassModule {
+                x: parent.margin
+                y: parent.margin
+                width: glassContent.width
+                height: glassContent.height
+                radius: Glass.Metrics.largeRadius
+                tint: 0.16
+                interactive: false
+                visible: glassContent.activePage !== glassContent.mainPage
+            }
+
+            FullRepresentation {
+                id: glassContent
+                x: parent.margin
+                y: parent.margin
+                width: Layout.preferredWidth
+                height: Layout.preferredHeight
+                expanded: glassPopup.visible
+                layoutActive: root.useGlassPopup
+            }
+
+            Keys.onEscapePressed: root.closeGlass()
+        }
+    }
+
+    GlassRegion {
+        id: glassRegion
+        window: glassPopup
+    }
 
     Plasmoid.contextualActions: [
         PlasmaCore.Action {

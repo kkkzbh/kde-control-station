@@ -13,7 +13,7 @@ set -euo pipefail
 src=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/kcs-load.XXXXXX")
 seconds_open=${SECONDS_OPEN:-10}
-names=(Default ControlCenter Flat Tahoe Custom)
+names=(Default ControlCenter Flat Tahoe Custom Glass)
 id=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["KPlugin"]["Id"])' "$src/package/metadata.json")
 
 # plasmawindowed is single-instance: a second launch hands over to the first and exits.
@@ -23,8 +23,10 @@ fi
 
 cp -r "$src" "$work/src"
 (cd "$work/src" && python3 -W ignore ./kpac i18n --no-merge >/dev/null)
-cmake -S "$work/src" -B "$work/build" -DCMAKE_INSTALL_PREFIX="$work/root" >/dev/null 2>&1
-cmake --install "$work/build" >/dev/null 2>&1
+build() { "$@" >"$work/build.log" 2>&1 || { echo "build failed: $*"; tail -30 "$work/build.log"; exit 1; }; }
+build cmake -S "$work/src" -B "$work/build" -DCMAKE_INSTALL_PREFIX="$work/root"
+build cmake --build "$work/build" -j"$(nproc)"
+build cmake --install "$work/build"
 pkg=$work/root/share/plasma/plasmoids/$id
 
 set_layout() {
@@ -39,6 +41,7 @@ PY
 }
 run() {  # run <log>; starts plasmawindowed in the background, sets $pid
     XDG_DATA_DIRS="$work/root/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" \
+    QML_IMPORT_PATH="$(echo "$work"/root/lib*/qt6/qml)" \
     QT_FORCE_STDERR_LOGGING=1 plasmawindowed "$id" >"$1" 2>&1 &
     pid=$!
 }
@@ -48,7 +51,7 @@ if [ "${1:-}" = --keep ]; then
 fi
 
 fail=0
-for n in ${LAYOUTS:-0 1 2 3 4}; do
+for n in ${LAYOUTS:-0 1 2 3 4 5}; do
     set_layout "$n"; log=$work/layout-$n.log
     run "$log"; sleep "$seconds_open"
     kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true

@@ -21,7 +21,8 @@ MouseArea {
     Layout.maximumHeight: vertical ? width : Infinity
 
     hoverEnabled: true
-    onClicked: root.expanded = !root.expanded
+    onClicked: root.useGlassPopup ? root.toggleGlass() : (root.expanded = !root.expanded)
+    Component.onCompleted: root.glassAnchor = compactRep
 
     Kirigami.Icon {
         anchors.centerIn: parent
@@ -34,6 +35,6 @@ MouseArea {
         // The bundled glyph is a single-colour mask; tint it like the tray's symbolic icons.
         isMask: compactRep.useBundledIcon
         color: Kirigami.Theme.textColor
-        active: compactRep.containsMouse || root.expanded
+        active: compactRep.containsMouse || root.expanded || glassPopup.visible
     }
 }

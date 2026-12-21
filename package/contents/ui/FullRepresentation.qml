@@ -31,7 +31,8 @@ Item {
         "layouts/ControlCenter.qml",
         "layouts/Flat.qml",
         "layouts/Tahoe.qml",
-        "layouts/Custom.qml"
+        "layouts/Custom.qml",
+        "layouts/Glass.qml"
     ]
 
     property int defaultInitialWidth: root.fullRepWidth
@@ -41,6 +42,9 @@ Item {
     property int newHeight: 0
 
     property var activePage: wrapper
+    readonly property Item mainPage: wrapper
+    // False keeps the layout unloaded (a Glass layout shown in its own window instead).
+    property bool layoutActive: !root.useGlassPopup
 
     property bool expanded: root.expanded
 
@@ -87,7 +91,7 @@ Item {
     Loader {
         id: wrapper
         source: fullRep.layouts[plasmoid.configuration.layout]
-        active: true
+        active: fullRep.layoutActive
         asynchronous: true
         anchors.fill: parent
         visible: true

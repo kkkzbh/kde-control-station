@@ -237,7 +237,8 @@ KCM.SimpleKCM {
                 i18n("Control Center"),
                 i18n("Flat"),
                 i18n("Tahoe"),
-                i18n("Custom")
+                i18n("Custom"),
+                i18n("macOS 27 Glass")
             ]
             onActivated: toggleLayoutDefaults(index)
         }
