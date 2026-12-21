@@ -1,9 +1,13 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(controlcentre)
+project(kde-control-station)
 
 find_package(ECM REQUIRED NO_MODULE)
 set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH} ${CMAKE_MODULE_PATH})
-find_package(KF5Plasma)
+include(KDEInstallDirs)
+find_package(Plasma REQUIRED)
 
-plasma_install_package(package controlcentre)
+# Install under the plugin Id from metadata.json, the name Plasma looks the applet up by.
+file(READ ${CMAKE_CURRENT_SOURCE_DIR}/package/metadata.json METADATA)
+string(JSON PLUGIN_ID GET ${METADATA} KPlugin Id)
+plasma_install_package(package ${PLUGIN_ID})
